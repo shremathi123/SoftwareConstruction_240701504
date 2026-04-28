@@ -3,7 +3,9 @@ package com.example.sahaya;
 import android.os.Bundle;
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.appcompat.app.AppCompatActivity;
+
 import com.google.firebase.database.*;
 
 public class ProfileActivity extends AppCompatActivity {
@@ -19,6 +21,7 @@ public class ProfileActivity extends AppCompatActivity {
         try {
             setContentView(R.layout.activity_profile);
 
+            // 🔗 UI
             name = findViewById(R.id.name);
             age = findViewById(R.id.age);
             blood = findViewById(R.id.blood);
@@ -28,13 +31,20 @@ public class ProfileActivity extends AppCompatActivity {
             c2 = findViewById(R.id.c2);
             c3 = findViewById(R.id.c3);
 
+            // 🔥 Firebase references
             db1 = FirebaseDatabase.getInstance().getReference("PersonalDetails");
             db2 = FirebaseDatabase.getInstance().getReference("EmergencyContacts");
 
-            // 🔥 PERSONAL DETAILS
-            db1.addListenerForSingleValueEvent(new ValueEventListener() {
+            // ✅ FETCH LATEST PERSONAL DETAILS
+            db1.limitToLast(1).addListenerForSingleValueEvent(new ValueEventListener() {
+                @Override
                 public void onDataChange(DataSnapshot snapshot) {
                     try {
+                        if (!snapshot.exists()) {
+                            Toast.makeText(ProfileActivity.this, "No profile data!", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+
                         for (DataSnapshot data : snapshot.getChildren()) {
 
                             String n = data.child("name").getValue(String.class);
@@ -46,21 +56,29 @@ public class ProfileActivity extends AppCompatActivity {
                             age.setText("Age: " + (a != null ? a : "-"));
                             blood.setText("Blood: " + (b != null ? b : "-"));
                             disability.setText("Disability: " + (d != null ? d : "-"));
-
-                            break;
                         }
+
                     } catch (Exception e) {
                         Toast.makeText(ProfileActivity.this, "Error loading profile", Toast.LENGTH_SHORT).show();
                     }
                 }
 
-                public void onCancelled(DatabaseError error) {}
+                @Override
+                public void onCancelled(DatabaseError error) {
+                    Toast.makeText(ProfileActivity.this, "Failed to load profile", Toast.LENGTH_SHORT).show();
+                }
             });
 
-            // 🔥 CONTACTS
-            db2.addListenerForSingleValueEvent(new ValueEventListener() {
+            // ✅ FETCH LATEST CONTACTS
+            db2.limitToLast(1).addListenerForSingleValueEvent(new ValueEventListener() {
+                @Override
                 public void onDataChange(DataSnapshot snapshot) {
                     try {
+                        if (!snapshot.exists()) {
+                            Toast.makeText(ProfileActivity.this, "No contacts found!", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+
                         for (DataSnapshot data : snapshot.getChildren()) {
 
                             String p1 = data.child("contact1_phone").getValue(String.class);
@@ -70,15 +88,17 @@ public class ProfileActivity extends AppCompatActivity {
                             c1.setText("Contact 1: " + (p1 != null ? p1 : "-"));
                             c2.setText("Contact 2: " + (p2 != null ? p2 : "-"));
                             c3.setText("Contact 3: " + (p3 != null ? p3 : "-"));
-
-                            break;
                         }
+
                     } catch (Exception e) {
                         Toast.makeText(ProfileActivity.this, "Error loading contacts", Toast.LENGTH_SHORT).show();
                     }
                 }
 
-                public void onCancelled(DatabaseError error) {}
+                @Override
+                public void onCancelled(DatabaseError error) {
+                    Toast.makeText(ProfileActivity.this, "Failed to load contacts", Toast.LENGTH_SHORT).show();
+                }
             });
 
         } catch (Exception e) {
